@@ -14,6 +14,8 @@ Adafruit_SHT31 sht31 = Adafruit_SHT31();
 
 RTC_DS1307 rtc;
 
+const int powerPin = 8;
+
 // watchdog interrupt
 ISR (WDT_vect) 
 {
@@ -56,28 +58,64 @@ void watchdogEnable() {
 }
 
 void setup() {
+  pinMode(powerPin, OUTPUT);
+  digitalWrite(powerPin, HIGH);
   Serial.begin(9600);
   while (!Serial)
     delay(10);  
   
   SD.begin();
   //sht31.begin(0x44);
-  //rtc.begin();
+  rtc.begin();
+  if (! rtc.isrunning()) {
+    Serial.println("RTC is NOT running, let's set the time!");
+    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+    DateTime now = rtc.now();
+    Serial.print(now.year(), DEC);
+    Serial.print('/');
+    Serial.print(now.month(), DEC);
+    Serial.print('/');
+    Serial.print(now.day(), DEC);
+    Serial.print(" ");
+    Serial.print(now.hour(), DEC);
+    Serial.print(':');
+    Serial.print(now.minute(), DEC);
+    Serial.print(':');
+    Serial.print(now.second(), DEC);
+    Serial.println();
+  }
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
 }
 
 void loop() {
+  // power external devices
+  digitalWrite(powerPin, HIGH);
+  pinMode(powerPin, OUTPUT);
+  
   Wire.begin();
-  sht31.begin(0x44);
   rtc.begin();
+  sht31.begin(0x44);
   float t = sht31.readTemperature();
   float h = sht31.readHumidity();
   DateTime now = rtc.now();
   if ((! isnan(t)) & (! isnan(h))) {
+    Serial.print(now.year(), DEC);
+    Serial.print('/');
+    Serial.print(now.month(), DEC);
+    Serial.print('/');
+    Serial.print(now.day(), DEC);
+    Serial.print(" ");
+    Serial.print(now.hour(), DEC);
+    Serial.print(':');
+    Serial.print(now.minute(), DEC);
+    Serial.print(':');
+    Serial.print(now.second(), DEC);
+    Serial.print("\t");
     Serial.print("*C:"); 
     Serial.print(t); Serial.print(",");
     Serial.print("RH%:"); 
-    Serial.println(h);
+    Serial.print(h);
+    Serial.println();
     Serial.flush();
     myFile = SD.open("data.log", FILE_WRITE);
     myFile.print(now.year(),DEC);
@@ -97,13 +135,17 @@ void loop() {
     myFile.println(h);
     myFile.close();
   }
+
+  // cut power to external devices
+  pinMode(powerPin, INPUT);
+  digitalWrite(powerPin, LOW);
   
   // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
 
   // turn off I2C pull-ups
-  //digitalWrite (A4, LOW);
-  //digitalWrite (A5, LOW);
+  digitalWrite (A4, LOW);
+  digitalWrite (A5, LOW);
   
   watchdogEnable();
 }
