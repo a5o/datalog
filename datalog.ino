@@ -7,6 +7,8 @@
 #include <avr/wdt.h>
 #include "RTClib.h"
 
+#define DEBUG 1
+
 const int chipSelect = 10;
 File myFile;
 
@@ -60,9 +62,12 @@ void watchdogEnable() {
 void setup() {
   pinMode(powerPin, OUTPUT);
   digitalWrite(powerPin, HIGH);
+  
+  #ifdef DEBUG
   Serial.begin(9600);
   while (!Serial)
     delay(10);  
+  #endif
   
   SD.begin();
   //sht31.begin(0x44);
@@ -70,6 +75,8 @@ void setup() {
   if (! rtc.isrunning()) {
     Serial.println("RTC is NOT running, let's set the time!");
     rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+
+    #ifdef DEBUG
     DateTime now = rtc.now();
     Serial.print(now.year(), DEC);
     Serial.print('/');
@@ -84,6 +91,7 @@ void setup() {
     Serial.print(now.second(), DEC);
     Serial.println();
     Serial.flush();
+    #endif
   }
 
   // cut power to external devices
@@ -111,6 +119,8 @@ void loop() {
   float h = sht31.readHumidity();
   DateTime now = rtc.now();
   if ((! isnan(t)) & (! isnan(h))) {
+    
+    #ifdef DEBUG
     Serial.print(now.year(), DEC);
     Serial.print('/');
     Serial.print(now.month(), DEC);
@@ -129,6 +139,8 @@ void loop() {
     Serial.print(h);
     Serial.println();
     Serial.flush();
+    #endif
+    
     myFile = SD.open("data.log", FILE_WRITE);
     myFile.print(now.year(),DEC);
     myFile.print("-");
