@@ -14,7 +14,7 @@ Adafruit_SHT31 sht31 = Adafruit_SHT31();
 
 RTC_DS1307 rtc;
 
-const int powerPin = 8;
+const int powerPin = 4;
 
 // watchdog interrupt
 ISR (WDT_vect) 
@@ -83,15 +83,27 @@ void setup() {
     Serial.print(':');
     Serial.print(now.second(), DEC);
     Serial.println();
+    Serial.flush();
   }
+
+  // cut power to external devices
+  pinMode(powerPin, INPUT);
+  digitalWrite(powerPin, LOW);
+  
+  // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
+ 
+  // turn off I2C pull-ups
+  digitalWrite (A4, LOW);
+  digitalWrite (A5, LOW);
+ 
 }
 
 void loop() {
   // power external devices
   digitalWrite(powerPin, HIGH);
-  pinMode(powerPin, OUTPUT);
-  
+  pinMode(powerPin, OUTPUT); 
+  //SD.begin();
   Wire.begin();
   rtc.begin();
   sht31.begin(0x44);
@@ -139,13 +151,12 @@ void loop() {
   // cut power to external devices
   pinMode(powerPin, INPUT);
   digitalWrite(powerPin, LOW);
-  
+    
   // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
-
+  
   // turn off I2C pull-ups
   digitalWrite (A4, LOW);
   digitalWrite (A5, LOW);
-  
   watchdogEnable();
 }
