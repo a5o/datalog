@@ -17,6 +17,10 @@ Adafruit_SHT31 sht31 = Adafruit_SHT31();
 RTC_DS1307 rtc;
 
 const int powerPin = 4;
+const byte LED = 8;
+
+const long InternalReferenceVoltage = 1062;  // Adjust this value to your board's specific internal BG voltage
+
 
 // watchdog interrupt
 ISR (WDT_vect) 
@@ -59,6 +63,33 @@ void watchdogEnable() {
 
 }
 
+
+int getBandgap () 
+  {
+  // REFS0 : Selects AVcc external reference
+  // MUX3 MUX2 MUX1 : Selects 1.1V (VBG)  
+   ADMUX = bit (REFS0) | bit (MUX3) | bit (MUX2) | bit (MUX1);
+   ADCSRA |= bit( ADSC );  // start conversion
+   while (ADCSRA & bit (ADSC))
+     { }  // wait for conversion to complete
+   int results = (((InternalReferenceVoltage * 1024) / ADC) + 5) / 10; 
+   return results;
+  } // end of getBandgap
+
+void flashBattery ()
+  {
+  pinMode (LED, OUTPUT);
+  for (byte i = 0; i < 10; i++)
+    {
+    digitalWrite (LED, HIGH);
+    delay (50);
+    digitalWrite (LED, LOW);
+    delay (50);
+    }
+  pinMode (LED, INPUT);
+    
+  }  // end of flash
+  
 void setup() {
   pinMode(powerPin, OUTPUT);
   digitalWrite(powerPin, HIGH);
@@ -170,5 +201,10 @@ void loop() {
   // turn off I2C pull-ups
   digitalWrite (A4, LOW);
   digitalWrite (A5, LOW);
+  
+  getBandgap(); 
+  if (getBandgap() < 310) { // If voltage below 3 volts blink led
+    flashBattery();
+  }
   watchdogEnable();
 }
