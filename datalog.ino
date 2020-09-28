@@ -19,6 +19,8 @@ Adafruit_SHT31 sht31 = Adafruit_SHT31();
 
 RTC_DS1307 rtc;
 
+DateTime prev (2009, 1, 1, 0, 0, 0);
+
 const int powerPin = 3; // SD
 const int powerPin2 = 4; // RTC
 const byte LED = 8;
@@ -139,8 +141,8 @@ void setup() {
   digitalWrite(powerPin, LOW);
   delay(10);
   
-  pinMode(powerPin2, OUTPUT);
-  digitalWrite(powerPin2, HIGH);  
+  pinMode(powerPin2, INPUT);
+  digitalWrite(powerPin2, LOW);  
   
   // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
@@ -153,60 +155,71 @@ void setup() {
 
 void loop() {
   // power external devices
-  power_spi_enable();
   pinMode(powerPin, OUTPUT);
   digitalWrite(powerPin, HIGH);  
-  SD.begin();
+  //power_spi_enable();
   delay(10);
-  
-  digitalWrite(powerPin2, HIGH);
+  SD.begin();
+
   pinMode(powerPin2, OUTPUT); 
+  digitalWrite(powerPin2, HIGH);
+  
   Wire.begin();
   rtc.begin();
   sht31.begin(0x44);
   float t = sht31.readTemperature();
   float h = sht31.readHumidity();
   DateTime now = rtc.now();
-  if ((! isnan(t)) & (! isnan(h))) {
+  TimeSpan ts = now-prev;
+  if (ts.totalseconds() >= 600) {
+    if ((! isnan(t)) & (! isnan(h))) {
+      int y = now.year();
+      int m = now.month();
+      int d = now.day();
+      int H = now.hour();
+      int M = now.minute();
+      int S = now.second();
     
-    #ifdef DEBUG
-    Serial.print(now.year(), DEC);
-    Serial.print('/');
-    Serial.print(now.month(), DEC);
-    Serial.print('/');
-    Serial.print(now.day(), DEC);
-    Serial.print(" ");
-    Serial.print(now.hour(), DEC);
-    Serial.print(':');
-    Serial.print(now.minute(), DEC);
-    Serial.print(':');
-    Serial.print(now.second(), DEC);
-    Serial.print("\t");
-    Serial.print("*C:"); 
-    Serial.print(t); Serial.print(",");
-    Serial.print("RH%:"); 
-    Serial.print(h);
-    Serial.println();
-    Serial.flush();
-    #endif
+      #ifdef DEBUG
+      Serial.print(y, DEC);
+      Serial.print('/');
+      Serial.print(m, DEC);
+      Serial.print('/');
+      Serial.print(d, DEC);
+      Serial.print(" ");
+      Serial.print(H, DEC);
+      Serial.print(':');
+      Serial.print(M, DEC);
+      Serial.print(':');
+      Serial.print(S, DEC);
+      Serial.print("\t");
+      Serial.print("*C:"); 
+      Serial.print(t); Serial.print(",");
+      Serial.print("RH%:"); 
+      Serial.print(h);
+      Serial.println();
+      Serial.flush();
+      #endif
     
-    myFile = SD.open("data.log", FILE_WRITE);
-    myFile.print(now.year(),DEC);
-    myFile.print("-");
-    myFile.print(now.month(),DEC);
-    myFile.print("-");
-    myFile.print(now.day(),DEC);
-    myFile.print(" ");
-    myFile.print(now.hour(), DEC);
-    myFile.print(':');
-    myFile.print(now.minute(), DEC);
-    myFile.print(':');
-    myFile.print(now.second(), DEC);
-    myFile.print("\t");
-    myFile.print(t);
-    myFile.print("\t");
-    myFile.println(h);
-    myFile.close();
+      myFile = SD.open("data.log", FILE_WRITE);
+      myFile.print(y,DEC);
+      myFile.print("-");
+      myFile.print(m,DEC);
+      myFile.print("-");
+      myFile.print(d,DEC);
+      myFile.print(" ");
+      myFile.print(H, DEC);
+      myFile.print(':');
+      myFile.print(M, DEC);
+      myFile.print(':');
+      myFile.print(S, DEC);
+      myFile.print("\t");
+      myFile.print(t);
+      myFile.print("\t");
+      myFile.println(h);
+      myFile.close();
+      prev = now;
+    }
   }
 
   // cut power to external devices
@@ -214,8 +227,8 @@ void loop() {
   digitalWrite(powerPin, LOW);
   delay(10);
   
-  pinMode(powerPin2, OUTPUT);
-  digitalWrite(powerPin2, HIGH);  
+  pinMode(powerPin2, INPUT);
+  digitalWrite(powerPin2, LOW);  
   
   // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
