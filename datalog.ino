@@ -3,9 +3,12 @@
 #include "Adafruit_SHT31.h"
 #include <SPI.h>
 #include <SD.h>
+#include "RTClib.h"
 #include <avr/sleep.h>
 #include <avr/wdt.h>
-#include "RTClib.h"
+#include <avr/power.h>
+
+
 
 #define DEBUG 1
 
@@ -16,7 +19,8 @@ Adafruit_SHT31 sht31 = Adafruit_SHT31();
 
 RTC_DS1307 rtc;
 
-const int powerPin = 4;
+const int powerPin = 3; // SD
+const int powerPin2 = 4; // RTC
 const byte LED = 8;
 
 const long InternalReferenceVoltage = 1062;  // Adjust this value to your board's specific internal BG voltage
@@ -91,16 +95,21 @@ void flashBattery ()
   }  // end of flash
   
 void setup() {
-  pinMode(powerPin, OUTPUT);
-  digitalWrite(powerPin, HIGH);
-  
   #ifdef DEBUG
   Serial.begin(9600);
   while (!Serial)
     delay(10);  
   #endif
   
+  pinMode(powerPin, OUTPUT);
+  digitalWrite(powerPin, HIGH);
   SD.begin();
+  delay(10);
+  
+  pinMode(powerPin2, OUTPUT);
+  digitalWrite(powerPin2, HIGH);  
+  Wire.begin();
+
   //sht31.begin(0x44);
   rtc.begin();
   if (! rtc.isrunning()) {
@@ -128,6 +137,10 @@ void setup() {
   // cut power to external devices
   pinMode(powerPin, INPUT);
   digitalWrite(powerPin, LOW);
+  delay(10);
+  
+  pinMode(powerPin2, OUTPUT);
+  digitalWrite(powerPin2, HIGH);  
   
   // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
@@ -140,9 +153,14 @@ void setup() {
 
 void loop() {
   // power external devices
-  digitalWrite(powerPin, HIGH);
-  pinMode(powerPin, OUTPUT); 
-  //SD.begin();
+  power_spi_enable();
+  pinMode(powerPin, OUTPUT);
+  digitalWrite(powerPin, HIGH);  
+  SD.begin();
+  delay(10);
+  
+  digitalWrite(powerPin2, HIGH);
+  pinMode(powerPin2, OUTPUT); 
   Wire.begin();
   rtc.begin();
   sht31.begin(0x44);
@@ -194,10 +212,14 @@ void loop() {
   // cut power to external devices
   pinMode(powerPin, INPUT);
   digitalWrite(powerPin, LOW);
-    
+  delay(10);
+  
+  pinMode(powerPin2, OUTPUT);
+  digitalWrite(powerPin2, HIGH);  
+  
   // turn off I2C
   TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
-  
+ 
   // turn off I2C pull-ups
   digitalWrite (A4, LOW);
   digitalWrite (A5, LOW);
