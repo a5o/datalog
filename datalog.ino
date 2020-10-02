@@ -22,8 +22,8 @@ RTC_DS1307 rtc;
 DateTime prev (2009, 1, 1, 0, 0, 0);
 
 const int powerPin = 3; // SD
-const int powerPin2 = 4; // RTC
-const byte LED = 8;
+const int powerPin2 = 8; // RTC
+const byte LED = 9;
 
 const long InternalReferenceVoltage = 1062;  // Adjust this value to your board's specific internal BG voltage
 
@@ -100,7 +100,8 @@ void setup() {
   #ifdef DEBUG
   Serial.begin(9600);
   while (!Serial)
-    delay(10);  
+    delay(10); 
+  Serial.println("Starting"); 
   #endif
   
   pinMode(powerPin, OUTPUT);
@@ -110,31 +111,31 @@ void setup() {
   
   pinMode(powerPin2, OUTPUT);
   digitalWrite(powerPin2, HIGH);  
-  Wire.begin();
+  //Wire.begin();
 
   //sht31.begin(0x44);
   rtc.begin();
   if (! rtc.isrunning()) {
     Serial.println("RTC is NOT running, let's set the time!");
     rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
-
-    #ifdef DEBUG
-    DateTime now = rtc.now();
-    Serial.print(now.year(), DEC);
-    Serial.print('/');
-    Serial.print(now.month(), DEC);
-    Serial.print('/');
-    Serial.print(now.day(), DEC);
-    Serial.print(" ");
-    Serial.print(now.hour(), DEC);
-    Serial.print(':');
-    Serial.print(now.minute(), DEC);
-    Serial.print(':');
-    Serial.print(now.second(), DEC);
-    Serial.println();
-    Serial.flush();
-    #endif
   }
+  
+  #ifdef DEBUG
+  DateTime now = rtc.now();
+  Serial.print(now.year(), DEC);
+  Serial.print('/');
+  Serial.print(now.month(), DEC);
+  Serial.print('/');
+  Serial.print(now.day(), DEC);
+  Serial.print(" ");
+  Serial.print(now.hour(), DEC);
+  Serial.print(':');
+  Serial.print(now.minute(), DEC);
+  Serial.print(':');
+  Serial.print(now.second(), DEC);
+  Serial.println();
+  Serial.flush();
+  #endif
 
   // cut power to external devices
   pinMode(powerPin, INPUT);
