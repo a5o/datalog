@@ -8,9 +8,7 @@
 #include <avr/wdt.h>
 #include <avr/power.h>
 
-
-
-#define DEBUG 1
+//#define DEBUG 1
 
 const int chipSelect = 10;
 File myFile;
@@ -27,6 +25,7 @@ const byte LED = 9;
 
 const long InternalReferenceVoltage = 1062;  // Adjust this value to your board's specific internal BG voltage
 
+int turn = 0;
 
 // watchdog interrupt
 ISR (WDT_vect) 
@@ -155,24 +154,24 @@ void setup() {
 }
 
 void loop() {
-  // power external devices
-  pinMode(powerPin, OUTPUT);
-  digitalWrite(powerPin, HIGH);  
-  //power_spi_enable();
-  delay(10);
-  SD.begin();
+  if (turn >= 37) { // wait 5 minutes
+    // power external devices
+    pinMode(powerPin, OUTPUT);
+    digitalWrite(powerPin, HIGH);  
+    //power_spi_enable();
+    delay(10);
+    SD.begin();
 
-  pinMode(powerPin2, OUTPUT); 
-  digitalWrite(powerPin2, HIGH);
+    pinMode(powerPin2, OUTPUT); 
+    digitalWrite(powerPin2, HIGH);
   
-  Wire.begin();
-  rtc.begin();
-  sht31.begin(0x44);
-  float t = sht31.readTemperature();
-  float h = sht31.readHumidity();
-  DateTime now = rtc.now();
-  TimeSpan ts = now-prev;
-  if (ts.totalseconds() >= 600) {
+    Wire.begin();
+    rtc.begin();
+    sht31.begin(0x44);
+    float t = sht31.readTemperature();
+    float h = sht31.readHumidity();
+    DateTime now = rtc.now();
+    TimeSpan ts = now-prev;
     if ((! isnan(t)) & (! isnan(h))) {
       int y = now.year();
       int m = now.month();
@@ -221,23 +220,24 @@ void loop() {
       myFile.close();
       prev = now;
     }
-  }
 
-  // cut power to external devices
-  pinMode(powerPin, INPUT);
-  digitalWrite(powerPin, LOW);
-  delay(10);
+    // cut power to external devices
+    pinMode(powerPin, INPUT);
+    digitalWrite(powerPin, LOW);
+    delay(10);
   
-  pinMode(powerPin2, INPUT);
-  digitalWrite(powerPin2, LOW);  
+    pinMode(powerPin2, INPUT);
+    digitalWrite(powerPin2, LOW);  
   
-  // turn off I2C
-  TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
+    // turn off I2C
+    TWCR &= ~(bit(TWEN) | bit(TWIE) | bit(TWEA));
  
-  // turn off I2C pull-ups
-  digitalWrite (A4, LOW);
-  digitalWrite (A5, LOW);
-  
+    // turn off I2C pull-ups
+    digitalWrite (A4, LOW);
+    digitalWrite (A5, LOW);
+    turn = 0; 
+  } 
+  turn++; 
   getBandgap(); 
   if (getBandgap() < 310) { // If voltage below 3 volts blink led
     flashBattery();
