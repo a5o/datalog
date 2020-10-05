@@ -17,8 +17,6 @@ Adafruit_SHT31 sht31 = Adafruit_SHT31();
 
 RTC_DS1307 rtc;
 
-DateTime prev (2009, 1, 1, 0, 0, 0);
-
 const int powerPin = 3; // SD
 const int powerPin2 = 8; // RTC
 const byte LED = 9;
@@ -171,7 +169,6 @@ void loop() {
     float t = sht31.readTemperature();
     float h = sht31.readHumidity();
     DateTime now = rtc.now();
-    TimeSpan ts = now-prev;
     if ((! isnan(t)) & (! isnan(h))) {
       int y = now.year();
       int m = now.month();
@@ -218,7 +215,6 @@ void loop() {
       myFile.print("\t");
       myFile.println(h);
       myFile.close();
-      prev = now;
     }
 
     // cut power to external devices
